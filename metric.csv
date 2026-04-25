@@ -1,0 +1,26 @@
+{
+  "metrics": {
+    "RefAcc@0.5": 0.21,
+    "mIoU": 0.20999999344348907,
+    "Dice": 0.20999999344348907,
+    "CLDice": 0.20999999344348907,
+    "RefAcc@0.3": 0.21,
+    "RefAcc@0.4": 0.21,
+    "RefAcc@0.6": 0.21,
+    "RefAcc@0.7": 0.21,
+    "RefAcc@0.8": 0.21,
+    "RefAcc@0.9": 0.21,
+    "SuccessIoU_AUC": 0.21394999369978898,
+    "BoundaryF": 0.20999999344348907,
+    "SkelRecall": 0.20999999344348907,
+    "SkelPrecision": 0.20999999344348907
+  },
+  "meta": {
+    "model": "lisa",
+    "split": "epoch_0",
+    "json_path": "/home/chenli/ssd2/csa/LISA/benchmark_output/osrs-crack-lisa7b-doubao600-exp1/epoch_0_inference_infos.json",
+    "tolerance_px": 2,
+    "num_thresholds": 101,
+    "compute_auc": true
+  }
+}

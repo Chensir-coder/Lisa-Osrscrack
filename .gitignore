@@ -1,0 +1,8 @@
+**/__pycache__
+runs/
+.vscode/
+weights/
+dataset/
+benchmark_output/
+
+
