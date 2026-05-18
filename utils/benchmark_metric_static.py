@@ -71,7 +71,7 @@ if __name__ == "__main__":
 
     # 1. 你的实验目录（替换成你自己的实验路径）
     #    示例: "benchmark_output/osrs-crack-lisa7b-exp1"
-    exp_dir = "/home/chenli/ssd2/csa/LISA/benchmark_output/osrs-crack-lisa7b-doubao600-exp1"
+    exp_dir = "/home/chenli/ssd2/csa/LISA/benchmark_output/osrs-crack-lisa7b-doubao600-positive-exp1"
     # 2. 输出的CSV文件路径
     out_csv = f"{exp_dir}/metrics_summary.csv"
     # 3. metric文件夹的名称（如果你的文件夹名不一样可以改）
