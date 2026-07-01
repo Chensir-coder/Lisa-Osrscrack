@@ -1,0 +1,18 @@
+[
+    {
+        "id": "0009282_最上边几乎贯穿画面的裂缝",
+        "image_path": "images/0009282.png",
+        "mask_path": "submasks/0009282_00.png",
+        "prompts": [
+            "最上边几乎贯穿画面的裂缝"
+        ]
+    },
+    {
+        "id": "0009617_左侧区域中，走势先平后凹再上扬的裂缝",
+        "image_path": "images/0009617.png",
+        "mask_path": "submasks/0009617_01.png",
+        "prompts": [
+            "左侧区域中，走势先平后凹再上扬的裂缝"
+        ]
+    }
+]

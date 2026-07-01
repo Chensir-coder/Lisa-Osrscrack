@@ -188,7 +188,6 @@ class HybridDataset(torch.utils.data.Dataset):
     ):
         self.exclude_val = exclude_val
         self.dataset = dataset
-        self.samples_per_epoch = samples_per_epoch
         self.explanatory = explanatory
         self.num_classes_per_sample = num_classes_per_sample
         sample_rate = np.array(sample_rate)
@@ -275,14 +274,27 @@ class HybridDataset(torch.utils.data.Dataset):
                     )
                 )
 
+        self.use_natural_length = samples_per_epoch <= 0
+        if self.use_natural_length:
+            if len(self.datasets) != 1:
+                raise ValueError(
+                    "samples_per_epoch<=0 (epoch-based training) requires a single "
+                    "dataset in --dataset, e.g. --dataset=osrs_crack"
+                )
+            self.samples_per_epoch = len(self.all_datasets[0])
+        else:
+            self.samples_per_epoch = samples_per_epoch
+
     def __len__(self):
         return self.samples_per_epoch
 
     def __getitem__(self, idx):
+        if self.use_natural_length:
+            return *self.all_datasets[0][idx], False
         ind = np.random.choice(list(range(len(self.datasets))), p=self.sample_rate)
         data = self.all_datasets[ind]
         inference = False
-        return *data[0], inference
+        return *data[idx % len(data)], inference
 
 
 class ValDataset(torch.utils.data.Dataset):

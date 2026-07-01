@@ -1,0 +1,36 @@
+[
+    {
+        "id": "geometry_length_long_CrackSeg_00006_01",
+        "image_id": "CrackSeg_00006",
+        "num_instances": 1,
+        "image_path": "images/CrackSeg/CrackSeg_00006.png",
+        "mask_path": "masks/CrackSeg/CrackSeg_00006_01.png",
+        "highlighted_path": "highlighted/CrackSeg/CrackSeg_00006_01.png",
+        "prompts": [
+            "the long crack",
+            "the crack with long length",
+            "the crack that has long length"
+        ],
+        "semantic_attribute": {
+            "length": "long"
+        },
+        "semantic_type": "geometry"
+    },
+    {
+        "id": "geometry_width_thick_CrackSeg_00006_01",
+        "image_id": "CrackSeg_00006",
+        "num_instances": 1,
+        "image_path": "images/CrackSeg/CrackSeg_00006.png",
+        "mask_path": "masks/CrackSeg/CrackSeg_00006_01.png",
+        "highlighted_path": "highlighted/CrackSeg/CrackSeg_00006_01.png",
+        "prompts": [
+            "the thick crack",
+            "the crack with thick width",
+            "the crack that has thick width"
+        ],
+        "semantic_attribute": {
+            "width": "thick"
+        },
+        "semantic_type": "geometry"
+    }
+]

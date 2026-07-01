@@ -1,0 +1,802 @@
+[
+    {
+        "id": "0009161_粗糙墙面纹理里从左上方斜向右下、边缘带细微起伏的裂缝",
+        "image_path": "images/0009161.png",
+        "mask_path": "submasks/0009161_01.png",
+        "prompts": [
+            "粗糙墙面纹理里从左上方斜向右下、边缘带细微起伏的裂缝"
+        ]
+    },
+    {
+        "id": "0009569_左下角附近形似分叉树枝的裂缝",
+        "image_path": "images/0009569.png",
+        "mask_path": "submasks/0009569_01.png",
+        "prompts": [
+            "左下角附近形似分叉树枝的裂缝"
+        ]
+    },
+    {
+        "id": "0009369_左上角竖直的一道短裂缝",
+        "image_path": "images/0009369.png",
+        "mask_path": "submasks/0009369.png",
+        "prompts": [
+            "左上角竖直的一道短裂缝"
+        ]
+    },
+    {
+        "id": "0009664_下部起头，往上走呈折线、弯了好几下的裂缝",
+        "image_path": "images/0009664.png",
+        "mask_path": "submasks/0009664_01.png",
+        "prompts": [
+            "下部起头，往上走呈折线、弯了好几下的裂缝"
+        ]
+    },
+    {
+        "id": "0009187_左上角竖直的一道细裂缝",
+        "image_path": "images/0009187.png",
+        "mask_path": "submasks/0009187.png",
+        "prompts": [
+            "左上角竖直的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009660_浅灰墙面水平缝处垂直向下的笔直裂缝",
+        "image_path": "images/0009660.png",
+        "mask_path": "submasks/0009660_01.png",
+        "prompts": [
+            "浅灰墙面水平缝处垂直向下的笔直裂缝"
+        ]
+    },
+    {
+        "id": "0009409_横跨画面、轮廓呈波浪状的裂缝",
+        "image_path": "images/0009409.png",
+        "mask_path": "submasks/0009409_01.png",
+        "prompts": [
+            "横跨画面、轮廓呈波浪状的裂缝"
+        ]
+    },
+    {
+        "id": "0009660_左上角斜向右下的一道粗裂缝",
+        "image_path": "images/0009660.png",
+        "mask_path": "submasks/0009660.png",
+        "prompts": [
+            "左上角斜向右下的一道粗裂缝"
+        ]
+    },
+    {
+        "id": "0009290_粗糙地面上从左上至右下、走势灵动的长裂缝",
+        "image_path": "images/0009290.png",
+        "mask_path": "submasks/0009290_01.png",
+        "prompts": [
+            "粗糙地面上从左上至右下、走势灵动的长裂缝"
+        ]
+    },
+    {
+        "id": "0009556_靠近右边、走势起伏的裂缝",
+        "image_path": "images/0009556.png",
+        "mask_path": "submasks/0009556_00.png",
+        "prompts": [
+            "靠近右边、走势起伏的裂缝"
+        ]
+    },
+    {
+        "id": "0012903_墙面中上部，主裂缝旁带短岔的曲折缝",
+        "image_path": "images/0012903.png",
+        "mask_path": "submasks/0012903_00.png",
+        "prompts": [
+            "墙面中上部，主裂缝旁带短岔的曲折缝"
+        ]
+    },
+    {
+        "id": "0009160_浅色带纹的面上左斜到中下部的裂缝",
+        "image_path": "images/0009160.png",
+        "mask_path": "submasks/0009160_02.png",
+        "prompts": [
+            "浅色带纹的面上左斜到中下部的裂缝"
+        ]
+    },
+    {
+        "id": "0009522_左上角斜着的一道短裂缝",
+        "image_path": "images/0009522.png",
+        "mask_path": "submasks/0009522.png",
+        "prompts": [
+            "左上角斜着的一道短裂缝"
+        ]
+    },
+    {
+        "id": "0009409_灰黑色带碎石的路面上，一道弯曲的长裂缝",
+        "image_path": "images/0009409.png",
+        "mask_path": "submasks/0009409_01.png",
+        "prompts": [
+            "灰黑色带碎石的路面上，一道弯曲的长裂缝"
+        ]
+    },
+    {
+        "id": "0009666_右侧呈波浪形的长裂缝",
+        "image_path": "images/0009666.png",
+        "mask_path": "submasks/0009666_00.png",
+        "prompts": [
+            "右侧呈波浪形的长裂缝"
+        ]
+    },
+    {
+        "id": "0009617_长度中等、微微弯曲的中间偏上裂缝",
+        "image_path": "images/0009617.png",
+        "mask_path": "submasks/0009617_00.png",
+        "prompts": [
+            "长度中等、微微弯曲的中间偏上裂缝"
+        ]
+    },
+    {
+        "id": "0009265_右上角斜向左下延伸的裂缝",
+        "image_path": "images/0009265.png",
+        "mask_path": "submasks/0009265_00.png",
+        "prompts": [
+            "右上角斜向左下延伸的裂缝"
+        ]
+    },
+    {
+        "id": "0009328_墙面上从管道那儿往上长的裂缝",
+        "image_path": "images/0009328.png",
+        "mask_path": "submasks/0009328_00.png",
+        "prompts": [
+            "墙面上从管道那儿往上长的裂缝"
+        ]
+    },
+    {
+        "id": "0009216_右侧一段曲折的裂缝",
+        "image_path": "images/0009216.png",
+        "mask_path": "submasks/0009216_01.png",
+        "prompts": [
+            "右侧一段曲折的裂缝"
+        ]
+    },
+    {
+        "id": "0009522_从左到右、中间下弯的裂缝",
+        "image_path": "images/0009522.png",
+        "mask_path": "submasks/0009522_00.png",
+        "prompts": [
+            "从左到右、中间下弯的裂缝"
+        ]
+    },
+    {
+        "id": "0012895_从下方往上弯的一道裂缝",
+        "image_path": "images/0012895.png",
+        "mask_path": "submasks/0012895_00.png",
+        "prompts": [
+            "从下方往上弯的一道裂缝"
+        ]
+    },
+    {
+        "id": "0009410_画面中部偏下、大体水平却带起伏的长裂缝",
+        "image_path": "images/0009410.png",
+        "mask_path": "submasks/0009410_01.png",
+        "prompts": [
+            "画面中部偏下、大体水平却带起伏的长裂缝"
+        ]
+    },
+    {
+        "id": "0009161_紧挨着右侧长裂缝左侧的竖直裂缝",
+        "image_path": "images/0009161.png",
+        "mask_path": "submasks/0009161_00.png",
+        "prompts": [
+            "紧挨着右侧长裂缝左侧的竖直裂缝"
+        ]
+    },
+    {
+        "id": "0009280_靠左竖着、带点弯曲的裂缝",
+        "image_path": "images/0009280.png",
+        "mask_path": "submasks/0009280_00.png",
+        "prompts": [
+            "靠左竖着、带点弯曲的裂缝"
+        ]
+    },
+    {
+        "id": "0009207_左部、走势平缓带起伏的缝",
+        "image_path": "images/0009207.png",
+        "mask_path": "submasks/0009207_01.png",
+        "prompts": [
+            "左部、走势平缓带起伏的缝"
+        ]
+    },
+    {
+        "id": "0009557_横贯上半墙、线条笔直的裂缝",
+        "image_path": "images/0009557.png",
+        "mask_path": "submasks/0009557_00.png",
+        "prompts": [
+            "横贯上半墙、线条笔直的裂缝"
+        ]
+    },
+    {
+        "id": "0009290_深色斑块右边、下方长裂缝上头的弯曲缝",
+        "image_path": "images/0009290.png",
+        "mask_path": "submasks/0009290_00.png",
+        "prompts": [
+            "深色斑块右边、下方长裂缝上头的弯曲缝"
+        ]
+    },
+    {
+        "id": "0009216_右上角附近起伏走势的裂缝",
+        "image_path": "images/0009216.png",
+        "mask_path": "submasks/0009216_01.png",
+        "prompts": [
+            "右上角附近起伏走势的裂缝"
+        ]
+    },
+    {
+        "id": "0012897_中间偏上水平的一道粗裂缝",
+        "image_path": "images/0012897.png",
+        "mask_path": "submasks/0012897.png",
+        "prompts": [
+            "中间偏上水平的一道粗裂缝"
+        ]
+    },
+    {
+        "id": "0009369_偏右下蜿蜒伸展的裂缝",
+        "image_path": "images/0009369.png",
+        "mask_path": "submasks/0009369_01.png",
+        "prompts": [
+            "偏右下蜿蜒伸展的裂缝"
+        ]
+    },
+    {
+        "id": "0012895_灰扑扑的墙面上，从下往上先直后弯、样子曲折的裂缝",
+        "image_path": "images/0012895.png",
+        "mask_path": "submasks/0012895_00.png",
+        "prompts": [
+            "灰扑扑的墙面上，从下往上先直后弯、样子曲折的裂缝"
+        ]
+    },
+    {
+        "id": "0012904_灰黑污渍右边的纵向裂缝",
+        "image_path": "images/0012904.png",
+        "mask_path": "submasks/0012904_00.png",
+        "prompts": [
+            "灰黑污渍右边的纵向裂缝"
+        ]
+    },
+    {
+        "id": "0009205_右边偏上、分叉的裂缝",
+        "image_path": "images/0009205.png",
+        "mask_path": "submasks/0009205_00.png",
+        "prompts": [
+            "右边偏上、分叉的裂缝"
+        ]
+    },
+    {
+        "id": "0009417_靠左侧、走势曲折的裂缝",
+        "image_path": "images/0009417.png",
+        "mask_path": "submasks/0009417_00.png",
+        "prompts": [
+            "靠左侧、走势曲折的裂缝"
+        ]
+    },
+    {
+        "id": "0012901_左下角横向的一道细裂缝",
+        "image_path": "images/0012901.png",
+        "mask_path": "submasks/0012901.png",
+        "prompts": [
+            "左下角横向的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009344_左上角斜着的一道细裂缝",
+        "image_path": "images/0009344.png",
+        "mask_path": "submasks/0009344.png",
+        "prompts": [
+            "左上角斜着的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009162_中下部起始、线条连贯地向右下角斜去的裂缝",
+        "image_path": "images/0009162.png",
+        "mask_path": "submasks/0009162_03.png",
+        "prompts": [
+            "中下部起始、线条连贯地向右下角斜去的裂缝"
+        ]
+    },
+    {
+        "id": "0009521_形似小山轮廓、有弯折的裂缝",
+        "image_path": "images/0009521.png",
+        "mask_path": "submasks/0009521_00.png",
+        "prompts": [
+            "形似小山轮廓、有弯折的裂缝"
+        ]
+    },
+    {
+        "id": "0009361_底部横向延伸的裂缝",
+        "image_path": "images/0009361.png",
+        "mask_path": "submasks/0009361_02.png",
+        "prompts": [
+            "底部横向延伸的裂缝"
+        ]
+    },
+    {
+        "id": "0012880_墙面中间蜿蜒的长裂缝",
+        "image_path": "images/0012880.png",
+        "mask_path": "submasks/0012880_00.png",
+        "prompts": [
+            "墙面中间蜿蜒的长裂缝"
+        ]
+    },
+    {
+        "id": "0009628_左下角横着的一道裂缝",
+        "image_path": "images/0009628.png",
+        "mask_path": "submasks/0009628.png",
+        "prompts": [
+            "左下角横着的一道裂缝"
+        ]
+    },
+    {
+        "id": "0009326_上半部分横贯的一道带起伏的裂缝",
+        "image_path": "images/0009326.png",
+        "mask_path": "submasks/0009326_00.png",
+        "prompts": [
+            "上半部分横贯的一道带起伏的裂缝"
+        ]
+    },
+    {
+        "id": "0009656_中下部区域，竖直且形态稍曲折的裂缝",
+        "image_path": "images/0009656.png",
+        "mask_path": "submasks/0009656_01.png",
+        "prompts": [
+            "中下部区域，竖直且形态稍曲折的裂缝"
+        ]
+    },
+    {
+        "id": "0009520_右上角竖直的一道短裂缝",
+        "image_path": "images/0009520.png",
+        "mask_path": "submasks/0009520.png",
+        "prompts": [
+            "右上角竖直的一道短裂缝"
+        ]
+    },
+    {
+        "id": "0009206_比下方裂缝靠上的弯裂缝",
+        "image_path": "images/0009206.png",
+        "mask_path": "submasks/0009206_00.png",
+        "prompts": [
+            "比下方裂缝靠上的弯裂缝"
+        ]
+    },
+    {
+        "id": "0009658_浅灰墙面上，垂直向下并接入横向缝隙的裂缝",
+        "image_path": "images/0009658.png",
+        "mask_path": "submasks/0009658_00.png",
+        "prompts": [
+            "浅灰墙面上，垂直向下并接入横向缝隙的裂缝"
+        ]
+    },
+    {
+        "id": "0009290_砂砾地面上部，比下面主裂缝短且更曲折的缝",
+        "image_path": "images/0009290.png",
+        "mask_path": "submasks/0009290_00.png",
+        "prompts": [
+            "砂砾地面上部，比下面主裂缝短且更曲折的缝"
+        ]
+    },
+    {
+        "id": "0012879_灰绿石面交界上方蜿蜒贯穿的裂缝",
+        "image_path": "images/0012879.png",
+        "mask_path": "submasks/0012879_00.png",
+        "prompts": [
+            "灰绿石面交界上方蜿蜒贯穿的裂缝"
+        ]
+    },
+    {
+        "id": "0009362_右边缘附近曲折的长裂缝",
+        "image_path": "images/0009362.png",
+        "mask_path": "submasks/0009362_02.png",
+        "prompts": [
+            "右边缘附近曲折的长裂缝"
+        ]
+    },
+    {
+        "id": "0009267_灰色地面上，从中间偏左的裂缝交点处沿右下起伏的裂缝",
+        "image_path": "images/0009267.png",
+        "mask_path": "submasks/0009267_01.png",
+        "prompts": [
+            "灰色地面上，从中间偏左的裂缝交点处沿右下起伏的裂缝"
+        ]
+    },
+    {
+        "id": "0009589_左下角竖直的一道长裂缝",
+        "image_path": "images/0009589.png",
+        "mask_path": "submasks/0009589.png",
+        "prompts": [
+            "左下角竖直的一道长裂缝"
+        ]
+    },
+    {
+        "id": "0009176_左半部分几乎垂直、边缘有起伏的裂缝",
+        "image_path": "images/0009176.png",
+        "mask_path": "submasks/0009176_00.png",
+        "prompts": [
+            "左半部分几乎垂直、边缘有起伏的裂缝"
+        ]
+    },
+    {
+        "id": "0009467_左半部分横向延伸的长裂缝",
+        "image_path": "images/0009467.png",
+        "mask_path": "submasks/0009467_00.png",
+        "prompts": [
+            "左半部分横向延伸的长裂缝"
+        ]
+    },
+    {
+        "id": "0009325_比下方裂缝更靠上、弯曲起伏的裂缝",
+        "image_path": "images/0009325.png",
+        "mask_path": "submasks/0009325_00.png",
+        "prompts": [
+            "比下方裂缝更靠上、弯曲起伏的裂缝"
+        ]
+    },
+    {
+        "id": "0009266_左侧偏下，傍着小凹坑斜向主裂缝的缝",
+        "image_path": "images/0009266.png",
+        "mask_path": "submasks/0009266_02.png",
+        "prompts": [
+            "左侧偏下，傍着小凹坑斜向主裂缝的缝"
+        ]
+    },
+    {
+        "id": "0012891_左下角竖直的一道细裂缝",
+        "image_path": "images/0012891.png",
+        "mask_path": "submasks/0012891.png",
+        "prompts": [
+            "左下角竖直的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009665_左上角竖直的一道短裂缝",
+        "image_path": "images/0009665.png",
+        "mask_path": "submasks/0009665.png",
+        "prompts": [
+            "左上角竖直的一道短裂缝"
+        ]
+    },
+    {
+        "id": "0012894_破损点正下方，一道曲折且几乎贯穿整个墙面的裂缝",
+        "image_path": "images/0012894.png",
+        "mask_path": "submasks/0012894_00.png",
+        "prompts": [
+            "破损点正下方，一道曲折且几乎贯穿整个墙面的裂缝"
+        ]
+    },
+    {
+        "id": "0009520_左边的一道长裂缝",
+        "image_path": "images/0009520.png",
+        "mask_path": "submasks/0009520_00.png",
+        "prompts": [
+            "左边的一道长裂缝"
+        ]
+    },
+    {
+        "id": "0009588_从左边一直延伸到右边的曲折裂缝",
+        "image_path": "images/0009588.png",
+        "mask_path": "submasks/0009588_00.png",
+        "prompts": [
+            "从左边一直延伸到右边的曲折裂缝"
+        ]
+    },
+    {
+        "id": "0009539_右上角竖直的一道细裂缝",
+        "image_path": "images/0009539.png",
+        "mask_path": "submasks/0009539.png",
+        "prompts": [
+            "右上角竖直的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0012878_左上角竖直的一道细裂缝",
+        "image_path": "images/0012878.png",
+        "mask_path": "submasks/0012878.png",
+        "prompts": [
+            "左上角竖直的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009601_上半部分笔直，没和下方裂缝连在一起的裂缝",
+        "image_path": "images/0009601.png",
+        "mask_path": "submasks/0009601_00.png",
+        "prompts": [
+            "上半部分笔直，没和下方裂缝连在一起的裂缝"
+        ]
+    },
+    {
+        "id": "0012889_横着延伸、中间向下凸起的弯曲裂缝",
+        "image_path": "images/0012889.png",
+        "mask_path": "submasks/0012889_00.png",
+        "prompts": [
+            "横着延伸、中间向下凸起的弯曲裂缝"
+        ]
+    },
+    {
+        "id": "0009255_灰色路面上，临近草、形态微曲的纵向裂缝",
+        "image_path": "images/0009255.png",
+        "mask_path": "submasks/0009255_00.png",
+        "prompts": [
+            "灰色路面上，临近草、形态微曲的纵向裂缝"
+        ]
+    },
+    {
+        "id": "0009281_右上角竖直的一道细裂缝",
+        "image_path": "images/0009281.png",
+        "mask_path": "submasks/0009281.png",
+        "prompts": [
+            "右上角竖直的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009329_左上角横着的一道细裂缝",
+        "image_path": "images/0009329.png",
+        "mask_path": "submasks/0009329.png",
+        "prompts": [
+            "左上角横着的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009367_画面下方弧形朝右下的裂缝",
+        "image_path": "images/0009367.png",
+        "mask_path": "submasks/0009367_01.png",
+        "prompts": [
+            "画面下方弧形朝右下的裂缝"
+        ]
+    },
+    {
+        "id": "0009327_靠近图片右边，贯穿中下部的裂缝",
+        "image_path": "images/0009327.png",
+        "mask_path": "submasks/0009327_01.png",
+        "prompts": [
+            "靠近图片右边，贯穿中下部的裂缝"
+        ]
+    },
+    {
+        "id": "0009162_画面左边偏上处开始，斜着往下、路径不直的裂缝",
+        "image_path": "images/0009162.png",
+        "mask_path": "submasks/0009162_01.png",
+        "prompts": [
+            "画面左边偏上处开始，斜着往下、路径不直的裂缝"
+        ]
+    },
+    {
+        "id": "0009205_墙面底部向上蔓延的裂缝",
+        "image_path": "images/0009205.png",
+        "mask_path": "submasks/0009205_01.png",
+        "prompts": [
+            "墙面底部向上蔓延的裂缝"
+        ]
+    },
+    {
+        "id": "0009539_从杂色石质边缘出发，斜抵小三角形旁的裂缝",
+        "image_path": "images/0009539.png",
+        "mask_path": "submasks/0009539_00.png",
+        "prompts": [
+            "从杂色石质边缘出发，斜抵小三角形旁的裂缝"
+        ]
+    },
+    {
+        "id": "0009187_横向主裂缝上方的蜿蜒状裂缝",
+        "image_path": "images/0009187.png",
+        "mask_path": "submasks/0009187_00.png",
+        "prompts": [
+            "横向主裂缝上方的蜿蜒状裂缝"
+        ]
+    },
+    {
+        "id": "0012897_左侧一道蜿蜒的长裂缝",
+        "image_path": "images/0012897.png",
+        "mask_path": "submasks/0012897_00.png",
+        "prompts": [
+            "左侧一道蜿蜒的长裂缝"
+        ]
+    },
+    {
+        "id": "0012916_右下角斜向左上的一道裂缝",
+        "image_path": "images/0012916.png",
+        "mask_path": "submasks/0012916.png",
+        "prompts": [
+            "右下角斜向左上的一道裂缝"
+        ]
+    },
+    {
+        "id": "0009645_左下方扭扭曲曲向上的裂缝",
+        "image_path": "images/0009645.png",
+        "mask_path": "submasks/0009645_01.png",
+        "prompts": [
+            "左下方扭扭曲曲向上的裂缝"
+        ]
+    },
+    {
+        "id": "0009407_左侧直裂缝右侧的蜿蜒裂缝",
+        "image_path": "images/0009407.png",
+        "mask_path": "submasks/0009407_00.png",
+        "prompts": [
+            "左侧直裂缝右侧的蜿蜒裂缝"
+        ]
+    },
+    {
+        "id": "0012883_底部横贯的弯曲裂缝",
+        "image_path": "images/0012883.png",
+        "mask_path": "submasks/0012883_00.png",
+        "prompts": [
+            "底部横贯的弯曲裂缝"
+        ]
+    },
+    {
+        "id": "0012877_墙面中间区域，波浪状的裂缝",
+        "image_path": "images/0012877.png",
+        "mask_path": "submasks/0012877_00.png",
+        "prompts": [
+            "墙面中间区域，波浪状的裂缝"
+        ]
+    },
+    {
+        "id": "0009588_左上角斜向的一道短裂缝",
+        "image_path": "images/0009588.png",
+        "mask_path": "submasks/0009588.png",
+        "prompts": [
+            "左上角斜向的一道短裂缝"
+        ]
+    },
+    {
+        "id": "0009417_右边缘旁，从上方一直延伸至下方、中间有些弯折的长裂缝",
+        "image_path": "images/0009417.png",
+        "mask_path": "submasks/0009417_01.png",
+        "prompts": [
+            "右边缘旁，从上方一直延伸至下方、中间有些弯折的长裂缝"
+        ]
+    },
+    {
+        "id": "0009458_从左边伸到大裂缝开头的细短缝",
+        "image_path": "images/0009458.png",
+        "mask_path": "submasks/0009458_01.png",
+        "prompts": [
+            "从左边伸到大裂缝开头的细短缝"
+        ]
+    },
+    {
+        "id": "0009457_从左上分叉出短支，主缝斜穿至右下的裂缝",
+        "image_path": "images/0009457.png",
+        "mask_path": "submasks/0009457_00.png",
+        "prompts": [
+            "从左上分叉出短支，主缝斜穿至右下的裂缝"
+        ]
+    },
+    {
+        "id": "0009458_左上部近似水平的短直缝",
+        "image_path": "images/0009458.png",
+        "mask_path": "submasks/0009458_01.png",
+        "prompts": [
+            "左上部近似水平的短直缝"
+        ]
+    },
+    {
+        "id": "0009253_左下角竖直的一道细裂缝",
+        "image_path": "images/0009253.png",
+        "mask_path": "submasks/0009253.png",
+        "prompts": [
+            "左下角竖直的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009177_水平延伸过上部的裂缝",
+        "image_path": "images/0009177.png",
+        "mask_path": "submasks/0009177_00.png",
+        "prompts": [
+            "水平延伸过上部的裂缝"
+        ]
+    },
+    {
+        "id": "0009442_左下角横向的一条细裂缝",
+        "image_path": "images/0009442.png",
+        "mask_path": "submasks/0009442.png",
+        "prompts": [
+            "左下角横向的一条细裂缝"
+        ]
+    },
+    {
+        "id": "0009596_挨着中间深色条纹的长曲折裂缝",
+        "image_path": "images/0009596.png",
+        "mask_path": "submasks/0009596_01.png",
+        "prompts": [
+            "挨着中间深色条纹的长曲折裂缝"
+        ]
+    },
+    {
+        "id": "0009557_横向纹理下方的连续波浪裂缝",
+        "image_path": "images/0009557.png",
+        "mask_path": "submasks/0009557_01.png",
+        "prompts": [
+            "横向纹理下方的连续波浪裂缝"
+        ]
+    },
+    {
+        "id": "0012883_左下部起向右延伸的曲折裂缝",
+        "image_path": "images/0012883.png",
+        "mask_path": "submasks/0012883_00.png",
+        "prompts": [
+            "左下部起向右延伸的曲折裂缝"
+        ]
+    },
+    {
+        "id": "0009664_从墙的下边往上延伸、路线弯弯的裂缝",
+        "image_path": "images/0009664.png",
+        "mask_path": "submasks/0009664_01.png",
+        "prompts": [
+            "从墙的下边往上延伸、路线弯弯的裂缝"
+        ]
+    },
+    {
+        "id": "0009408_右上角竖直的一道细裂缝",
+        "image_path": "images/0009408.png",
+        "mask_path": "submasks/0009408.png",
+        "prompts": [
+            "右上角竖直的一道细裂缝"
+        ]
+    },
+    {
+        "id": "0009205_竖直裂缝右上方、有叉的裂缝",
+        "image_path": "images/0009205.png",
+        "mask_path": "submasks/0009205_00.png",
+        "prompts": [
+            "竖直裂缝右上方、有叉的裂缝"
+        ]
+    },
+    {
+        "id": "0009214_水泥面上，从偏上的小痕迹旁边开始，一路波浪似的往下的裂缝",
+        "image_path": "images/0009214.png",
+        "mask_path": "submasks/0009214_01.png",
+        "prompts": [
+            "水泥面上，从偏上的小痕迹旁边开始，一路波浪似的往下的裂缝"
+        ]
+    },
+    {
+        "id": "0009589_上半区域横向弯弯曲曲的长裂缝",
+        "image_path": "images/0009589.png",
+        "mask_path": "submasks/0009589_00.png",
+        "prompts": [
+            "上半区域横向弯弯曲曲的长裂缝"
+        ]
+    },
+    {
+        "id": "0009367_浅灰表面上偏上的弯曲裂缝",
+        "image_path": "images/0009367.png",
+        "mask_path": "submasks/0009367_00.png",
+        "prompts": [
+            "浅灰表面上偏上的弯曲裂缝"
+        ]
+    },
+    {
+        "id": "0009187_右上方呈弧形延伸的裂缝",
+        "image_path": "images/0009187.png",
+        "mask_path": "submasks/0009187_00.png",
+        "prompts": [
+            "右上方呈弧形延伸的裂缝"
+        ]
+    },
+    {
+        "id": "0009329_横管道正下方从管道处向下曲折的裂缝",
+        "image_path": "images/0009329.png",
+        "mask_path": "submasks/0009329_01.png",
+        "prompts": [
+            "横管道正下方从管道处向下曲折的裂缝"
+        ]
+    },
+    {
+        "id": "0012897_左侧沿墙面曲折延伸的裂缝",
+        "image_path": "images/0012897.png",
+        "mask_path": "submasks/0012897_00.png",
+        "prompts": [
+            "左侧沿墙面曲折延伸的裂缝"
+        ]
+    },
+    {
+        "id": "0009345_左上部开始垂直向下延伸的裂缝",
+        "image_path": "images/0009345.png",
+        "mask_path": "submasks/0009345_00.png",
+        "prompts": [
+            "左上部开始垂直向下延伸的裂缝"
+        ]
+    }
+]

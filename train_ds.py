@@ -1,4 +1,5 @@
 import argparse
+import math
 import os
 import shutil
 import sys
@@ -65,7 +66,18 @@ def parse_args(args):
     parser.add_argument("--log_base_dir", default="./runs", type=str)
     parser.add_argument("--exp_name", default="lisa", type=str)
     parser.add_argument("--epochs", default=10, type=int)
-    parser.add_argument("--steps_per_epoch", default=500, type=int)
+    parser.add_argument(
+        "--samples_per_epoch",
+        default=0,
+        type=int,
+        help="0 = one epoch is a full pass over the dataset (requires single dataset)",
+    )
+    parser.add_argument(
+        "--steps_per_epoch",
+        default=0,
+        type=int,
+        help="deprecated; auto-computed from dataloader when 0",
+    )
     parser.add_argument(
         "--batch_size", default=2, type=int, help="batch size per device per step"
     )
@@ -114,6 +126,12 @@ def parse_args(args):
     parser.add_argument("--benchmark_model_name", default="lisa", type=str)
     
     return parser.parse_args(args)
+
+
+def estimate_steps_per_epoch(dataset_len, batch_size, grad_accumulation_steps, world_size):
+    per_rank_samples = math.ceil(dataset_len / world_size)
+    batches_per_rank = per_rank_samples // batch_size
+    return max(1, batches_per_rank // grad_accumulation_steps)
 
 
 def main(args):
@@ -243,10 +261,7 @@ def main(args):
         args.dataset_dir,
         tokenizer,
         args.vision_tower,
-        samples_per_epoch=args.batch_size
-        * args.grad_accumulation_steps
-        * args.steps_per_epoch
-        * world_size,
+        samples_per_epoch=args.samples_per_epoch,
         precision=args.precision,
         image_size=args.image_size,
         num_classes_per_sample=args.num_classes_per_sample,
@@ -261,6 +276,26 @@ def main(args):
         explanatory=args.explanatory,
     )
 
+    if args.steps_per_epoch > 0 and args.samples_per_epoch <= 0:
+        args.samples_per_epoch = (
+            args.steps_per_epoch
+            * args.batch_size
+            * args.grad_accumulation_steps
+            * world_size
+        )
+        if args.local_rank == 0:
+            print(
+                "Warning: --steps_per_epoch is deprecated; prefer --samples_per_epoch=0 "
+                "for a full dataloader epoch."
+            )
+
+    args.steps_per_epoch = estimate_steps_per_epoch(
+        len(train_dataset),
+        args.batch_size,
+        args.grad_accumulation_steps,
+        world_size,
+    )
+
     val_dataset = None
     if args.no_eval == False and (not args.benchmark_eval):
         val_dataset = ValDataset(
@@ -272,6 +307,14 @@ def main(args):
         )
         print(
             f"Training with {len(train_dataset)} examples and validating with {len(val_dataset)} examples."
+        )
+    elif args.local_rank == 0:
+        print(f"Training with {len(train_dataset)} examples per epoch.")
+
+    if args.local_rank == 0:
+        print(
+            f"Epoch training: ~{args.steps_per_epoch} optimizer steps/epoch, "
+            f"{args.epochs} epochs (~{args.epochs * args.steps_per_epoch} total steps)"
         )
 
     ds_config = {
@@ -325,6 +368,16 @@ def main(args):
         config=ds_config,
     )
 
+    actual_steps_per_epoch = max(
+        1, len(train_loader) // args.grad_accumulation_steps
+    )
+    if actual_steps_per_epoch != args.steps_per_epoch and args.local_rank == 0:
+        print(
+            f"Adjusting steps_per_epoch: estimated {args.steps_per_epoch}, "
+            f"actual {actual_steps_per_epoch} (len(train_loader)={len(train_loader)})"
+        )
+    args.steps_per_epoch = actual_steps_per_epoch
+
     # resume deepspeed checkpoint
     if args.auto_resume and len(args.resume) == 0:
         resume = os.path.join(args.log_dir, "ckpt_model")
@@ -367,7 +420,6 @@ def main(args):
             ),
         )
 
-    train_iter = iter(train_loader)
     best_score, cur_ciou = 0.0, 0.0
     best_refacc50 = 0.0
     best_epoch = 0
@@ -382,14 +434,12 @@ def main(args):
         exit()
 
     for epoch in range(args.start_epoch, args.epochs):
-        # train for one epoch
-        train_iter = train(
+        train(
             train_loader,
             model_engine,
             epoch,
             scheduler,
             writer,
-            train_iter,
             args,
         )
 
@@ -398,7 +448,7 @@ def main(args):
                 miou, dice, cldice, boundaryf, refacc50, refacc30, refacc70 = validate_osrs_benchmark(
                     model_engine, tokenizer, epoch, writer, args
                 )
-                if refacc50 > best_refacc50 + 0.005:
+                if refacc50 > best_refacc50:
                     best_refacc50 = refacc50
                     best_epoch = epoch
                     save_dir = os.path.join(args.log_dir, f"ckpt_model")
@@ -406,6 +456,11 @@ def main(args):
                         shutil.rmtree(save_dir)
                     torch.distributed.barrier()
                     model_engine.save_checkpoint(save_dir)
+                    if args.local_rank == 0:
+                        print(
+                            f"New best refacc50={refacc50:.4f} at epoch {epoch}, "
+                            f"checkpoint saved to {save_dir}"
+                        )
             else:
 
                 assert True, "当前设置有问题，不应该进入这个分支"
@@ -428,10 +483,15 @@ def train(
     epoch,
     scheduler,
     writer,
-    train_iter,
     args,
 ):
-    """Main training loop."""
+    """Train for one full pass over train_loader (one epoch)."""
+    sampler = getattr(train_loader, "sampler", None)
+    if sampler is not None and hasattr(sampler, "set_epoch"):
+        sampler.set_epoch(epoch)
+
+    steps_per_epoch = max(1, len(train_loader) // args.grad_accumulation_steps)
+
     batch_time = AverageMeter("Time", ":6.3f")
     data_time = AverageMeter("Data", ":6.3f")
     losses = AverageMeter("Loss", ":.4f")
@@ -441,7 +501,7 @@ def train(
     mask_losses = AverageMeter("MaskLoss", ":.4f")
 
     progress = ProgressMeter(
-        args.steps_per_epoch,
+        steps_per_epoch,
         [
             batch_time,
             losses,
@@ -453,51 +513,48 @@ def train(
         prefix="Epoch: [{}]".format(epoch),
     )
 
-    # switch to train mode
     model.train()
     end = time.time()
-    for global_step in range(args.steps_per_epoch):
-        for i in range(args.grad_accumulation_steps):
-            try:
-                input_dict = next(train_iter)
-            except:
-                train_iter = iter(train_loader)
-                input_dict = next(train_iter)
+    optimizer_step = 0
+    for batch_idx, input_dict in enumerate(train_loader):
+        data_time.update(time.time() - end)
+        input_dict = dict_to_cuda(input_dict)
 
-            data_time.update(time.time() - end)
-            input_dict = dict_to_cuda(input_dict)
+        if args.precision == "fp16":
+            input_dict["images"] = input_dict["images"].half()
+            input_dict["images_clip"] = input_dict["images_clip"].half()
+        elif args.precision == "bf16":
+            input_dict["images"] = input_dict["images"].bfloat16()
+            input_dict["images_clip"] = input_dict["images_clip"].bfloat16()
+        else:
+            input_dict["images"] = input_dict["images"].float()
+            input_dict["images_clip"] = input_dict["images_clip"].float()
 
-            if args.precision == "fp16":
-                input_dict["images"] = input_dict["images"].half()
-                input_dict["images_clip"] = input_dict["images_clip"].half()
-            elif args.precision == "bf16":
-                input_dict["images"] = input_dict["images"].bfloat16()
-                input_dict["images_clip"] = input_dict["images_clip"].bfloat16()
-            else:
-                input_dict["images"] = input_dict["images"].float()
-                input_dict["images_clip"] = input_dict["images_clip"].float()
+        output_dict = model(**input_dict)
 
-            output_dict = model(**input_dict)
+        loss = output_dict["loss"]
+        ce_loss = output_dict["ce_loss"]
+        mask_bce_loss = output_dict["mask_bce_loss"]
+        mask_dice_loss = output_dict["mask_dice_loss"]
+        mask_loss = output_dict["mask_loss"]
 
-            loss = output_dict["loss"]
-            ce_loss = output_dict["ce_loss"]
-            mask_bce_loss = output_dict["mask_bce_loss"]
-            mask_dice_loss = output_dict["mask_dice_loss"]
-            mask_loss = output_dict["mask_loss"]
+        losses.update(loss.item(), input_dict["images"].size(0))
+        ce_losses.update(ce_loss.item(), input_dict["images"].size(0))
+        mask_bce_losses.update(mask_bce_loss.item(), input_dict["images"].size(0))
+        mask_dice_losses.update(mask_dice_loss.item(), input_dict["images"].size(0))
+        mask_losses.update(mask_loss.item(), input_dict["images"].size(0))
+        model.backward(loss)
+        model.step()
 
-            losses.update(loss.item(), input_dict["images"].size(0))
-            ce_losses.update(ce_loss.item(), input_dict["images"].size(0))
-            mask_bce_losses.update(mask_bce_loss.item(), input_dict["images"].size(0))
-            mask_dice_losses.update(mask_dice_loss.item(), input_dict["images"].size(0))
-            mask_losses.update(mask_loss.item(), input_dict["images"].size(0))
-            model.backward(loss)
-            model.step()
+        if (batch_idx + 1) % args.grad_accumulation_steps != 0:
+            continue
 
-        # measure elapsed time
+        optimizer_step += 1
         batch_time.update(time.time() - end)
         end = time.time()
-        
-        if global_step % args.print_freq == 0:
+        global_step = epoch * args.steps_per_epoch + optimizer_step
+
+        if optimizer_step % args.print_freq == 0 or optimizer_step == steps_per_epoch:
             if args.distributed:
                 batch_time.all_reduce()
                 data_time.all_reduce()
@@ -509,7 +566,7 @@ def train(
                 mask_losses.all_reduce()
 
             if args.local_rank == 0:
-                progress.display(global_step + 1)
+                progress.display(optimizer_step)
                 writer.add_scalar("train/loss", losses.avg, global_step)
                 writer.add_scalar("train/ce_loss", ce_losses.avg, global_step)
                 writer.add_scalar(
@@ -534,12 +591,9 @@ def train(
             mask_dice_losses.reset()
             mask_losses.reset()
 
-        if global_step != 0:
-            curr_lr = scheduler.get_last_lr()
-            if args.local_rank == 0:
-                writer.add_scalar("train/lr", curr_lr[0], global_step)
-
-    return train_iter
+        curr_lr = scheduler.get_last_lr()
+        if args.local_rank == 0:
+            writer.add_scalar("train/lr", curr_lr[0], global_step)
 
 
 def validate(val_loader, model_engine, epoch, writer, args):

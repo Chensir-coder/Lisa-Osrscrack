@@ -1,6 +1,7 @@
 import json
 import os
 import random
+from typing import List, Tuple
 
 import cv2
 import numpy as np
@@ -33,7 +34,6 @@ class OSRSCrackDataset(torch.utils.data.Dataset):
         osrs_crack_data="",
     ):
         self.exclude_val = exclude_val
-        self.samples_per_epoch = samples_per_epoch
         self.num_classes_per_sample = num_classes_per_sample
 
         self.base_image_dir = base_image_dir
@@ -60,8 +60,20 @@ class OSRSCrackDataset(torch.utils.data.Dataset):
                 f"No samples found in OSRS crack annotation file: {self.annotation_path}"
             )
 
+        self.flat_samples: List[Tuple[int, int]] = self._build_flat_samples()
+
         print("osrs_crack annotation path:", self.annotation_path)
-        print("number of osrs_crack samples:", len(self.data))
+        print("number of osrs_crack images:", len(self.data))
+        print("number of osrs_crack training samples (image x prompt):", len(self))
+
+    def _build_flat_samples(self) -> List[Tuple[int, int]]:
+        flat = []
+        for item_idx, item in enumerate(self.data):
+            for prompt_idx in range(len(item["prompts"])):
+                flat.append((item_idx, prompt_idx))
+        if len(flat) == 0:
+            raise ValueError("No (image, prompt) pairs found in OSRS crack annotations.")
+        return flat
 
     def _resolve_annotation_path(self, osrs_crack_data: str) -> str:
         candidates = []
@@ -117,7 +129,7 @@ class OSRSCrackDataset(torch.utils.data.Dataset):
         return normalized
 
     def __len__(self):
-        return self.samples_per_epoch
+        return len(self.flat_samples)
 
     def preprocess(self, x: torch.Tensor) -> torch.Tensor:
         x = (x - self.pixel_mean) / self.pixel_std
@@ -140,11 +152,12 @@ class OSRSCrackDataset(torch.utils.data.Dataset):
         return mask_binary
 
     def __getitem__(self, idx):
-        item = self.data[random.randint(0, len(self.data) - 1)]
+        item_idx, prompt_idx = self.flat_samples[idx]
+        item = self.data[item_idx]
 
         image_path = item["image_path"]
         mask_path = item["mask_path"]
-        prompts = item["prompts"]
+        text = item["prompts"][prompt_idx].strip()
 
         image = cv2.imread(image_path)
         if image is None:
@@ -154,44 +167,25 @@ class OSRSCrackDataset(torch.utils.data.Dataset):
 
         mask_binary = self._load_mask(mask_path, ori_size)
 
-        max_prompts = min(len(prompts), max(1, self.num_classes_per_sample))
-        if len(prompts) > max_prompts:
-            sampled_inds = np.random.choice(
-                list(range(len(prompts))), size=max_prompts, replace=False
-            )
-            sampled_prompts = [prompts[ind] for ind in sampled_inds]
-        else:
-            sampled_prompts = prompts.copy()
+        question_template = random.choice(self.short_question_list)
+        question = question_template.format(class_name=text.lower())
+        answer = random.choice(self.answer_list)
 
-        # generate conversations
-        questions = []
-        answers = []
-        for text in sampled_prompts:
-            text = text.strip()
-            question_template = random.choice(self.short_question_list)
-            questions.append(question_template.format(class_name=text.lower()))
-            answers.append(random.choice(self.answer_list))
-
-        conversations = []
         conv = conversation_lib.default_conversation.copy()
-        for question, answer in zip(questions, answers):
-            conv.messages = []
-            conv.append_message(conv.roles[0], question)
-            conv.append_message(conv.roles[1], answer)
-            conversations.append(conv.get_prompt())
+        conv.messages = []
+        conv.append_message(conv.roles[0], question)
+        conv.append_message(conv.roles[1], answer)
+        conversations = [conv.get_prompt()]
 
-        # preprocess image for clip
         image_clip = self.clip_image_processor.preprocess(image, return_tensors="pt")[
             "pixel_values"
         ][0]
 
-        # preprocess image for sam
         image = self.transform.apply_image(image)
         resize = image.shape[:2]
         image = self.preprocess(torch.from_numpy(image).permute(2, 0, 1).contiguous())
 
-        masks = np.stack([mask_binary.copy() for _ in range(len(sampled_prompts))], axis=0)
-        masks = torch.from_numpy(masks)
+        masks = torch.from_numpy(mask_binary[np.newaxis, ...].copy())
         label = torch.ones(ori_size) * self.ignore_label
 
         return (
@@ -202,6 +196,6 @@ class OSRSCrackDataset(torch.utils.data.Dataset):
             masks,
             label,
             resize,
-            questions,
-            sampled_prompts,
+            [question],
+            [text],
         )
