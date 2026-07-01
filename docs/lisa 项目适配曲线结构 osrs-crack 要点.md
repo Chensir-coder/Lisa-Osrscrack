@@ -172,99 +172,494 @@ dataset/osrs_crack/
 
 ## 4. 评估指标体系
 
-OSRS-Crack 的评估使用 `osrs_crack/Metric.py` 中的 `SegMetricEvaluator` 实现，采用**一次读取、全部指标并行计算**的策略（`precompute_all_metrics_and_save`），避免重复 IO。
+OSRS-Crack 的评估全部实现在 `osrs_crack/Metric.py` 的 `SegMetricEvaluator` 类中。整体设计遵循**一次读取、全部指标并行计算、缓存复用**的策略，避免对同一张 mask 的重复 IO。
 
-### 4.1 标准分割指标
+### 4.0 整体架构：SegMetricEvaluator 类设计
+
+```python
+# osrs_crack/Metric.py
+
+from skimage.morphology import skeletonize
+
+class SegMetricEvaluator:
+    """裂缝指代分割的指标评估器"""
+
+    def __init__(
+        self,
+        mask_threshold: int = 0,        # 二值化阈值：像素值 > 0 即为前景
+        max_size: Optional[int] = None,  # 可选的降采样最大边长
+        empty_union_iou: float = 1.0,    # 双空 mask 的 IoU 定义
+        cache_intermediates: bool = True, # 启用缓存，避免重复计算
+    ):
+        self.mask_threshold = mask_threshold
+        self.max_size = max_size
+        self.empty_union_iou = empty_union_iou
+        self.cache_intermediates = cache_intermediates
+        self._cache: Dict[str, Dict[str, Any]] = {}  # 缓存各指标的 numpy 数组
+```
+
+**核心设计思路：**
+
+1. **输入**：一个 JSON 文件，包含 `[{id, prompt, gt_mask, pred_mask}, ...]`
+2. **指标分层**：
+   - `compute_primary_metrics()` → RefAcc@0.5、mIoU、Dice、CLDice（主表）
+   - `compute_aux_metrics()` → RefAcc@0.3~0.9、SuccessIoU AUC（附表）
+   - `compute_diagnostic_metrics()` → BoundaryF、SkelRecall、SkelPrecision（诊断）
+3. **缓存机制**：每个指标首次计算后，其 numpy 数组缓存到 `self._cache[key]`，后续指标复用
+
+---
+
+### 4.1 数据加载与掩码预处理
+
+在计算任何指标之前，需要先将 GT mask 和预测 mask 加载并对齐。
+
+**4.1.1 读取单张 mask → 布尔数组**
+
+```python
+def _read_mask_bool(self, mask_path: Path) -> np.ndarray:
+    """读取 mask PNG 并转为 bool 数组"""
+    if not mask_path.exists():
+        raise FileNotFoundError(f"Mask not found: {mask_path}")
+
+    img = Image.open(mask_path).convert("L")       # 灰度模式
+    mask = np.asarray(img, dtype=np.uint8)
+    mask_bool = mask > self.mask_threshold          # 像素 > 0 → True
+    return mask_bool
+```
+
+**4.1.2 对齐 GT 与预测 mask**
+
+```python
+def _read_pair(self, gt_path: Path, pred_path: Path) -> Tuple[np.ndarray, np.ndarray]:
+    gt = self._read_mask_bool(gt_path)
+    pr = self._read_mask_bool(pred_path)
+
+    # (A) 尺寸对齐：pred → gt
+    if pr.shape != gt.shape:
+        pr_img = Image.fromarray((pr.astype(np.uint8) * 255), mode="L")
+        th, tw = gt.shape
+        pr_img = pr_img.resize((tw, th), resample=Image.NEAREST)  # 最近邻，保持二值性
+        pr = (np.asarray(pr_img, dtype=np.uint8) > 0)
+
+    # (B) 可选降采样（加速大图评估）
+    max_side = getattr(self, "max_size", None)
+    if max_side is not None and max_side > 0:
+        h, w = gt.shape
+        m = max(h, w)
+        if m > max_side:
+            scale = max_side / float(m)
+            new_h, new_w = max(1, int(round(h * scale))), max(1, int(round(w * scale)))
+            gt_img = Image.fromarray(...).resize((new_w, new_h), resample=Image.NEAREST)
+            pr_img = Image.fromarray(...).resize((new_w, new_h), resample=Image.NEAREST)
+            gt, pr = (np.asarray(gt_img) > 0), (np.asarray(pr_img) > 0)
+
+    return gt, pr
+```
+
+> 两个 bool 数组尺寸一致后，进入各指标的计算。
+
+---
+
+### 4.2 标准分割指标
 
 **mIoU（Mean Intersection over Union）**
 
-$$\text{IoU}_i = \frac{|P_i \cap G_i|}{|P_i \cup G_i|}$$
+$$\text{IoU}_i = \frac{|P_i \cap G_i|}{|P_i \cup G_i|}, \qquad \text{mIoU} = \frac{1}{N}\sum_{i=1}^{N} \text{IoU}_i$$
 
-$$\text{mIoU} = \frac{1}{N}\sum_{i=1}^{N} \text{IoU}_i$$
+**代码实现：**
 
-其中 $P_i$ 为预测掩码（二值化后），$G_i$ 为真值掩码，$N$ 为总查询数。当 $|P_i \cup G_i| = 0$ 时，$\text{IoU}_i = 1.0$（两者均为空视为完全一致）。
+```python
+def _compute_iou(self, pred: np.ndarray, gt: np.ndarray) -> float:
+    """单样本 IoU，在已对齐的 bool mask 上计算"""
+    inter = np.logical_and(pred, gt).sum()
+    union = np.logical_or(pred, gt).sum()
+    if union == 0:
+        return float(self.empty_union_iou)   # 双空 → 1.0
+    return float(inter / union)
+```
 
 **Dice 系数**
 
-$$\text{Dice}_i = \frac{2|P_i \cap G_i|}{|P_i| + |G_i|}$$
+$$\text{Dice}_i = \frac{2|P_i \cap G_i|}{|P_i| + |G_i|}, \qquad \text{Dice} = \frac{1}{N}\sum_{i=1}^{N} \text{Dice}_i$$
 
-$$\text{Dice} = \frac{1}{N}\sum_{i=1}^{N} \text{Dice}_i$$
+**代码实现：**
 
-当 $|P_i| + |G_i| = 0$ 时，$\text{Dice}_i = 1.0$。
+```python
+def _compute_dice(self, pred: np.ndarray, gt: np.ndarray) -> float:
+    """单样本 Dice，在已对齐的 bool mask 上计算"""
+    inter = np.logical_and(pred, gt).sum()
+    size_p = pred.sum()
+    size_g = gt.sum()
+    denom = size_p + size_g
+    if denom == 0:
+        return 1.0    # 双空 → 完美一致
+    return float(2.0 * inter / denom)
+```
 
-### 4.2 曲线结构专用指标
+**聚合逻辑（两个指标共享同一套 IoU 数组）：**
 
-**CLDice（Centerline Dice）**
+```python
+def miou(self, json_path: str | Path) -> float:
+    ious = self._get_or_compute_ious(json_path)   # 首次计算后缓存
+    return float(ious.mean())
 
-CLDice 专门衡量预测掩码与真值掩码在**拓扑骨架**上的匹配程度，对裂缝等细线结构至关重要。
+def dice(self, json_path: str | Path) -> float:
+    dices = self._get_or_compute_dices(json_path)
+    return float(dices.mean())
+```
 
-设 $S(\cdot)$ 为骨架化（skeletonize）操作：
+---
 
-$$T_{\text{prec}} = \frac{|S(G) \cap P|}{|S(G)|}, \quad T_{\text{sens}} = \frac{|S(P) \cap G|}{|S(P)|}$$
+### 4.3 曲线结构专用指标
+
+#### 4.3.1 CLDice（Centerline Dice）
+
+CLDice 专门衡量预测掩码与真值掩码在**拓扑骨架**上的匹配程度。对于裂缝这类细线结构，即使 IoU 很高，只要骨架断裂就说明分割不完整。
+
+设 $S(\cdot)$ 为 `skimage.morphology.skeletonize` 骨架化操作：
+
+$$T_{\text{prec}} = \frac{|S(G) \cap P|}{|S(G)|}, \qquad T_{\text{sens}} = \frac{|S(P) \cap G|}{|S(P)|}$$
 
 $$\text{CLDice} = \frac{2 \times T_{\text{prec}} \times T_{\text{sens}}}{T_{\text{prec}} + T_{\text{sens}}}$$
 
-- $T_{\text{prec}}$（拓扑精度）：GT 骨架上有多少比例被预测掩码覆盖
-- $T_{\text{sens}}$（拓扑敏感度）：预测掩码的骨架有多少比例落在 GT 内
-- 当 $|S(G)| = 0$ 时，$T_{\text{prec}} = 1.0$ 如果 $|P| = 0$，否则 $0.0$
-- 分母为 0 时，$\text{CLDice} = 0.0$
+**代码实现：**
 
-**Boundary F-score（边界 F 分数，DAVIS 风格）**
+```python
+def _compute_cldice(self, pred: np.ndarray, gt: np.ndarray) -> float:
+    def cl_score(v: np.ndarray, s: np.ndarray) -> float:
+        """v=前景掩码, s=骨架 → 计算骨架被覆盖的比例"""
+        s_sum = int(np.sum(s))
+        if s_sum == 0:
+            return 1.0 if int(np.sum(v)) == 0 else 0.0
+        inter = int(np.sum(np.logical_and(v, s)))
+        return float(inter / s_sum)
 
-衡量预测掩码与 GT 掩码在**边界**上的对齐程度，引入像素容差（tolerance=2px）允许轻微偏移：
+    # T_prec: GT 骨架有多少被预测掩码覆盖
+    tprec = cl_score(pred, skeletonize(gt))
+    # T_sens: 预测掩码的骨架有多少落在 GT 内
+    tsens = cl_score(gt, skeletonize(pred))
 
-1. 使用 `seg2bmap` 将掩码转为 1 像素宽的边界图
-2. 以 disk(tolerance) 膨胀边界图
-3. 计算边界匹配的 Precision / Recall / F1
+    denom = tprec + tsens
+    if denom == 0.0:
+        return 0.0
+    return float(2.0 * tprec * tsens / denom)
+```
 
-具体步骤：
+**边界情况：**
+- $|S(G)| = 0$ 且 $|P| = 0$ → `tprec = 1.0`（双空视为一致）
+- $|S(G)| = 0$ 且 $|P| > 0$ → `tprec = 0.0`（GT 空但预测有东西）
+- `tprec + tsens == 0` → CLDice = 0.0
 
-$$B_P = \text{seg2bmap}(P), \quad B_G = \text{seg2bmap}(G)$$
+#### 4.3.2 Boundary F-score（边界 F 分数，DAVIS 风格）
 
-$$B_P^{\text{dil}} = \text{dilate}(B_P, \text{disk}(r)), \quad B_G^{\text{dil}} = \text{dilate}(B_G, \text{disk}(r))$$
+衡量预测掩码与 GT 掩码在**边界**上的对齐程度，引入 **2px 像素容差**允许轻微偏移。
 
-$$\text{Precision} = \frac{|B_P \cap B_G^{\text{dil}}|}{|B_P|}, \quad \text{Recall} = \frac{|B_G \cap B_P^{\text{dil}}|}{|B_G|}$$
+**算法步骤：**
 
-$$\text{BoundaryF} = \frac{2 \times \text{Precision} \times \text{Recall}}{\text{Precision} + \text{Recall}}$$
+1. `seg2bmap`：将二值掩码转为 1 像素宽的边界图
+2. `binary_dilation(disk(tol))`：用圆形结构元素膨胀边界
+3. 在膨胀后的边界上计算 Precision / Recall / F1
 
-边界情况处理（DAVIS 惯例）：
-- 预测无边界 + GT 有边界：Precision=1.0, Recall=0.0
-- 预测有边界 + GT 无边界：Precision=0.0, Recall=1.0
-- 两者均无边界：Precision=1.0, Recall=1.0
+**代码实现：**
 
-**Skeleton Recall（骨架召回率）**
+```python
+from skimage.morphology import binary_dilation, disk
 
-$$\text{SkelRecall} = \frac{|S(G) \cap P|}{|S(G)|}$$
+def _compute_boundary_fscore(self, pred: np.ndarray, gt: np.ndarray,
+                              tolerance_px: int = 2) -> float:
 
-- 当 $|S(G)| = 0$：若 $|P| = 0$ 则为 1.0，否则为 0.0
+    # 1) seg2bmap：从二值掩码提取 1px 边界
+    def seg2bmap(seg: np.ndarray) -> np.ndarray:
+        seg = seg.astype(bool)
+        e = np.zeros_like(seg, dtype=bool)    # 东邻居
+        s = np.zeros_like(seg, dtype=bool)    # 南邻居
+        se = np.zeros_like(seg, dtype=bool)   # 东南邻居
 
-**Skeleton Precision（骨架精确率）**
+        e[:, :-1] = seg[:, 1:]
+        s[:-1, :] = seg[1:, :]
+        se[:-1, :-1] = seg[1:, 1:]
 
-$$\text{SkelPrecision} = \frac{|S(P) \cap G|}{|S(P)|}$$
+        b = (seg ^ e) | (seg ^ s) | (seg ^ se)   # 异或检测边界
+        b[-1, :] = seg[-1, :] ^ e[-1, :]
+        b[:, -1] = seg[:, -1] ^ s[:, -1]
+        b[-1, -1] = False
+        return b.astype(bool)
 
-- 当 $|S(P)| = 0$：若 $|G| = 0$ 则为 1.0，否则为 0.0
+    fg_boundary = seg2bmap(pred)           # B_P
+    gt_boundary = seg2bmap(gt)             # B_G
 
-### 4.3 指代分割专用指标
+    # 2) 膨胀边界（容差）
+    tol = int(max(0, tolerance_px))
+    if tol == 0:
+        fg_dil, gt_dil = fg_boundary, gt_boundary
+    else:
+        fg_dil = binary_dilation(fg_boundary, disk(tol))   # B_P^dil
+        gt_dil = binary_dilation(gt_boundary, disk(tol))   # B_G^dil
 
-**RefAcc@k（Referring Accuracy at threshold k）**
+    # 3) 匹配边界
+    gt_match = gt_boundary & fg_dil        # G ∩ P_dil
+    fg_match = fg_boundary & gt_dil        # P ∩ G_dil
 
-衡量"指代是否正确"的严格程度。RefAcc@0.5 是最常用的主指标：
+    n_fg = int(np.sum(fg_boundary))
+    n_gt = int(np.sum(gt_boundary))
+
+    # 4) Precision / Recall（DAVIS 惯例）
+    if n_fg == 0 and n_gt > 0:
+        precision, recall = 1.0, 0.0
+    elif n_fg > 0 and n_gt == 0:
+        precision, recall = 0.0, 1.0
+    elif n_fg == 0 and n_gt == 0:
+        precision, recall = 1.0, 1.0
+    else:
+        precision = float(np.sum(fg_match)) / float(n_fg)
+        recall = float(np.sum(gt_match)) / float(n_gt)
+
+    # 5) F1
+    if precision + recall == 0.0:
+        return 0.0
+    return float(2.0 * precision * recall / (precision + recall))
+```
+
+**边界情况（DAVIS 惯例）：**
+
+| 情况 | Precision | Recall | F1 |
+|------|-----------|--------|-----|
+| pred 无边界，gt 有边界 | 1.0 | 0.0 | 0.0 |
+| pred 有边界，gt 无边界 | 0.0 | 1.0 | 0.0 |
+| 两者均无边界 | 1.0 | 1.0 | 1.0 |
+
+#### 4.3.3 Skeleton Recall & Precision
+
+这两个指标从**骨架维度**独立评估覆盖率和精确率。
+
+**公式：**
+
+$$\text{SkelRecall} = \frac{|S(G) \cap P|}{|S(G)|}, \qquad \text{SkelPrecision} = \frac{|S(P) \cap G|}{|S(P)|}$$
+
+**代码实现：**
+
+```python
+def _compute_skel_recall(self, pred: np.ndarray, gt: np.ndarray) -> float:
+    """GT 骨架有多少被预测掩码覆盖"""
+    S_g = skeletonize(gt).astype(bool)
+    denom = int(S_g.sum())
+    if denom == 0:
+        return 1.0 if int(pred.sum()) == 0 else 0.0
+    inter = int(np.logical_and(S_g, pred).sum())
+    return float(inter / denom)
+
+def _compute_skel_precision(self, pred: np.ndarray, gt: np.ndarray) -> float:
+    """预测掩码的骨架有多少落在 GT 内"""
+    S_p = skeletonize(pred).astype(bool)
+    denom = int(S_p.sum())
+    if denom == 0:
+        return 1.0 if int(gt.sum()) == 0 else 0.0
+    inter = int(np.logical_and(S_p, gt).sum())
+    return float(inter / denom)
+```
+
+> **解读：** SkelRecall 高但 SkelPrecision 低 → 掩码过粗（膨胀）；SkelPrecision 高但 SkelRecall 低 → 掩码断裂。
+
+---
+
+### 4.4 指代分割专用指标
+
+#### 4.4.1 RefAcc@k（Referring Accuracy）
+
+衡量"指代是否正确"的严格程度。RefAcc@0.5 是**训练时选择最佳 checkpoint 的主指标**。
 
 $$\text{RefAcc@k} = \frac{1}{N}\sum_{i=1}^{N} \mathbb{1}[\text{IoU}_i \geq k]$$
 
-其中 $\mathbb{1}[\cdot]$ 为指示函数。评估时计算 $k \in \{0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9\}$ 共 7 个阈值。
+**代码实现：**
 
-**SuccessIoU AUC**
+```python
+def refacc(self, json_path: str | Path, thr: float) -> float:
+    """RefAcc@thr = mean(IoU >= thr)"""
+    ious = self._get_or_compute_ious(json_path)  # 复用 IoU 缓存
+    return float((ious >= thr).mean())
+```
 
-对 RefAcc@t 在 $t \in [0, 1]$ 上的积分，使用 101 个等距阈值和梯形法则（`np.trapz`）：
+**辅助指标注册（7 个阈值）：**
 
-$$\text{AUC} = \int_{0}^{1} \text{RefAcc@t} \; dt \approx \sum_{j=1}^{M} \frac{S(t_{j-1}) + S(t_j)}{2} \cdot \Delta t$$
+```python
+def compute_aux_metrics(self, json_path: str | Path) -> List[MetricResult]:
+    return [
+        MetricResult("RefAcc@0.3", self.refacc(json_path, thr=0.3)),
+        MetricResult("RefAcc@0.4", self.refacc(json_path, thr=0.4)),
+        MetricResult("RefAcc@0.6", self.refacc(json_path, thr=0.6)),
+        MetricResult("RefAcc@0.7", self.refacc(json_path, thr=0.7)),
+        MetricResult("RefAcc@0.8", self.refacc(json_path, thr=0.8)),
+        MetricResult("RefAcc@0.9", self.refacc(json_path, thr=0.9)),
+        MetricResult("SuccessIoU_AUC", self.success_iou_auc(json_path, num_thresholds=101)),
+    ]
+```
 
-其中 $S(t) = \frac{1}{N}\sum_{i=1}^{N} \mathbb{1}[\text{IoU}_i \geq t]$，$\Delta t = \frac{1}{M-1}$，$M = 101$。
+#### 4.4.2 SuccessIoU AUC
 
-### 4.4 细粒度评估维度
+对 RefAcc@t 在 $t \in [0, 1]$ 上的积分，使用 **101 个等距阈值 + 梯形法则**：
 
-除了 overall 全量评估外，还支持按以下维度拆分评估（在 `OSRS_Crack_Inference_Base.all_type_eval_json_create` 中实现）：
+$$\text{AUC} = \int_{0}^{1} S(t) \; dt \approx \sum_{j=1}^{M} \frac{S(t_{j-1}) + S(t_j)}{2} \cdot \Delta t$$
+
+其中 $S(t) = \frac{1}{N}\sum_{i=1}^{N} \mathbb{1}[\text{IoU}_i \geq t]$，$\Delta t = \frac{1}{M-1} = 0.01$。
+
+**代码实现：**
+
+```python
+def success_iou_auc(self, json_path: str | Path, num_thresholds: int = 101) -> float:
+    ious = self._get_or_compute_ious(json_path)           # 复用缓存
+    ts = np.linspace(0.0, 1.0, num_thresholds)            # [0, 0.01, ..., 1.0]
+    S = np.array([(ious >= t).mean() for t in ts], dtype=np.float32)
+    return float(np.trapz(S, ts))                         # 梯形积分
+```
+
+> AUC 综合了所有阈值下的表现，比单一 RefAcc@0.5 更全面地反映模型的分割质量分布。
+
+---
+
+### 4.5 缓存与一次读取策略
+
+这是 `SegMetricEvaluator` 最核心的工程优化：**一次遍历，全部指标并行计算，缓存复用**。
+
+**4.5.1 各指标的缓存访问模式**
+
+每个指标都通过 `_get_or_compute_*` 方法访问，首次调用计算并缓存，后续直接返回：
+
+```python
+def _get_or_compute_ious(self, json_path: str | Path) -> np.ndarray:
+    key = self._cache_key(json_path)
+    if self.cache_intermediates and key in self._cache and "ious" in self._cache[key]:
+        return self._cache[key]["ious"]    # 缓存命中
+
+    samples = self._load_samples(json_path)
+    ious = []
+    for s in tqdm(samples, desc="compute_ious"):
+        gt, pr = self._read_pair(s.gt_mask, s.pred_mask)
+        ious.append(self._compute_iou(pr, gt))
+
+    arr = np.array(ious, dtype=np.float32)
+    self._cache.setdefault(key, {})["ious"] = arr   # 写入缓存
+    return arr
+```
+
+同样模式也用于 `_get_or_compute_dices`、`_get_or_compute_cldices`、`_get_or_compute_boundary_fs`、`_get_or_compute_skel_recalls`、`_get_or_compute_skel_precisions`。
+
+**4.5.2 核心：precompute_all_metrics（一次遍历计算所有指标）**
+
+```python
+def precompute_all_metrics(self, json_path, *, tolerance_px=2,
+                           num_thresholds=101, compute_auc=True) -> Dict[str, float]:
+    key = self._cache_key(json_path)
+    cache_name_bf = f"boundary_fs@tol={tolerance_px}"
+
+    # 如果全部缓存已命中，直接返回
+    if (self.cache_intermediates and key in self._cache
+            and all(k in self._cache[key]
+                    for k in ["ious", "dices", "cldices", cache_name_bf,
+                              "skel_recalls", "skel_precisions"])):
+        return self.evaluate_all(json_path)   # 纯缓存路径，零 IO
+
+    samples = self._load_samples(json_path)
+
+    ious, dices, cldices, bfs, srec, sprec = [], [], [], [], [], []
+
+    for s in tqdm(samples, desc=f"precompute_all_metrics(tol={tolerance_px})"):
+        gt, pr = self._read_pair(s.gt_mask, s.pred_mask)  # 一次 IO
+
+        # 一次遍历，计算全部 6 个指标
+        ious.append(self._compute_iou(pr, gt))
+        dices.append(self._compute_dice(pr, gt))
+        cldices.append(self._compute_cldice(pr, gt))
+        bfs.append(self._compute_boundary_fscore(pr, gt, tolerance_px=tolerance_px))
+        srec.append(self._compute_skel_recall(pr, gt))
+        sprec.append(self._compute_skel_precision(pr, gt))
+
+    # 转为 numpy 数组并写入缓存
+    self._cache.setdefault(key, {})["ious"] = np.asarray(ious, dtype=np.float32)
+    self._cache[key]["dices"] = np.asarray(dices, dtype=np.float32)
+    self._cache[key]["cldices"] = np.asarray(cldices, dtype=np.float32)
+    self._cache[key][cache_name_bf] = np.asarray(bfs, dtype=np.float32)
+    self._cache[key]["skel_recalls"] = np.asarray(srec, dtype=np.float32)
+    self._cache[key]["skel_precisions"] = np.asarray(sprec, dtype=np.float32)
+
+    # 聚合为标量指标
+    results = self.evaluate_all(json_path)
+
+    if compute_auc:
+        ts = np.linspace(0.0, 1.0, num_thresholds)
+        S = np.array([(self._cache[key]["ious"] >= t).mean() for t in ts],
+                     dtype=np.float32)
+        results["SuccessIoU_AUC"] = float(np.trapz(S, ts))
+
+    return results
+```
+
+**4.5.3 保存结果**
+
+```python
+def precompute_all_metrics_and_save(self, json_path, out_path, *,
+                                     tolerance_px=2, num_thresholds=101,
+                                     compute_auc=True, extra_meta=None) -> Dict[str, float]:
+    results = self.precompute_all_metrics(
+        json_path, tolerance_px=tolerance_px,
+        num_thresholds=num_thresholds, compute_auc=compute_auc,
+    )
+    meta = dict(extra_meta or {})
+    meta.update({"json_path": str(Path(json_path)), "tolerance_px": tolerance_px})
+    self.save_results(results, out_path, extra_meta=meta)
+    return results
+```
+
+保存的 JSON 格式：
+```json
+{
+  "metrics": {
+    "RefAcc@0.5": 0.7234,
+    "mIoU": 0.6512,
+    "Dice": 0.7123,
+    "CLDice": 0.5834,
+    "BoundaryF": 0.4512,
+    "SkelRecall": 0.6234,
+    "SkelPrecision": 0.5912,
+    "RefAcc@0.3": 0.8512,
+    "RefAcc@0.7": 0.5234,
+    "SuccessIoU_AUC": 0.6812
+  },
+  "meta": {
+    "model": "lisa", "split": "epoch_5",
+    "json_path": "...", "tolerance_px": 2
+  }
+}
+```
+
+---
+
+### 4.6 缓存策略示意
+
+```
+SegMetricEvaluator 内部缓存生命周期：
+
+_precompute_all_metrics() 首次调用
+  │
+  ├── 遍历所有样本，一次 IO 读取 (gt, pred)
+  ├── 对每对 mask 计算 6 个指标值
+  └── 写入 self._cache[key]:
+        ├── "ious"           → np.array([0.5, 0.8, 0.3, ...])
+        ├── "dices"          → np.array([0.6, 0.9, 0.4, ...])
+        ├── "cldices"        → np.array([0.4, 0.7, 0.2, ...])
+        ├── "boundary_fs@tol=2" → np.array([0.3, 0.5, 0.1, ...])
+        ├── "skel_recalls"   → np.array([...])
+        └── "skel_precisions" → np.array([...])
+
+后续 refacc() / miou() / dice() / cldice() ... 调用
+  → _get_or_compute_*() 直接从缓存读取数组
+  → 零 IO，仅做 .mean() / (>=thr).mean() 聚合
+```
+
+---
+
+### 4.7 细粒度评估维度
+
+除了 overall 全量评估外，`OSRS_Crack_Inference_Base.all_type_eval_json_create()` 按以下维度拆分评估子集，每个子集独立调用 `SegMetricEvaluator`：
 
 | 拆分维度 | 子集 | 目的 |
 |---------|------|------|
@@ -273,17 +668,29 @@ $$\text{AUC} = \int_{0}^{1} \text{RefAcc@t} \; dt \approx \sum_{j=1}^{M} \frac{S
 | 实例数 | single (1) / two (2) / multi (3+) | 分析多目标场景的表现 |
 | Prompt 序号 | prompt_1 / prompt_2 / prompt_3 | 分析不同模板表述的稳定性 |
 
-### 4.5 评估流程
+---
+
+### 4.8 完整评估流程
 
 ```
 1. 模型推理 → 保存 pred_mask PNG
 2. 构建 inference_infos JSON (id, prompt, gt_mask, pred_mask)
-3. SegMetricEvaluator.precompute_all_metrics_and_save()
-   ├── 遍历所有样本，一次 IO 读取 (gt, pred) pair
-   ├── 并行计算 IoU, Dice, CLDice, BoundaryF, SkelRecall, SkelPrecision
-   ├── 缓存中间数组避免重复计算
-   └── 聚合为标量指标并保存 JSON
-4. 输出: miou, Dice, CLDice, BoundaryF, RefAcc@0.3~0.9, SuccessIoU_AUC
+3. SegMetricEvaluator().precompute_all_metrics_and_save()
+   │
+   ├── _load_samples()          → 解析 JSON → List[SampleItem]
+   ├── for each sample:         → 一次遍历
+   │     ├── _read_pair()       → 读取 + 对齐 (gt, pred) bool mask
+   │     ├── _compute_iou()     → IoU
+   │     ├── _compute_dice()    → Dice
+   │     ├── _compute_cldice()  → CLDice (skeletonize)
+   │     ├── _compute_boundary_fscore() → BoundaryF (seg2bmap + dilation)
+   │     ├── _compute_skel_recall()     → SkelRecall
+   │     └── _compute_skel_precision()  → SkelPrecision
+   ├── 缓存 6 个 numpy 数组到 self._cache
+   ├── evaluate_all() 聚合 → 标量指标 dict
+   └── save_results() → 保存 JSON
+4. 输出: mIoU, Dice, CLDice, BoundaryF, SkelRecall, SkelPrecision,
+         RefAcc@0.3~0.9, SuccessIoU_AUC
 ```
 
 ---
